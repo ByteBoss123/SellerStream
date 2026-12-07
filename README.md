@@ -1,16 +1,17 @@
 # SellerStream
 
-SellerStream is a production-style incremental sales data pipeline built for a
-data-engineering portfolio. It ingests seller, product, order, and order-item
-batches; validates and quarantines bad records; maintains an SCD Type 2 seller
-dimension; loads an analytics fact table idempotently; and records operational
-metrics for every run.
+**The problem.** A marketplace sends its analytics team a new batch of seller, product, order and order-line
+files every day. Three things go wrong with a simple daily load. When a failed job is retried, the same orders
+get loaded twice and revenue is overstated. When a seller moves to a new segment, overwriting the seller row
+credits that seller's past revenue to the new segment, so segment reports change after the fact. And a bad row,
+such as a zero-quantity line, either breaks the load or disappears without anyone knowing.
 
-## Why this project exists
-
-The project demonstrates the engineering concerns that batch notebooks usually
-miss: incremental watermarks, rerun safety, late changes, dimensional modeling,
-data-quality gates, quarantine, auditability, and orchestration.
+**What this builds.** An incremental pipeline that can be rerun safely for any batch date. It validates every
+order line and writes the bad ones to a quarantine file instead of dropping them. Seller changes are kept as SCD
+Type 2 history (each version has an effective-from and effective-to date), so an order can be matched to the
+segment in effect on its order date; the bundled `seller_kpi` view reports by seller only and does not do that
+join yet. Facts are upserted on natural keys so reruns change nothing, each batch's warehouse load commits as one
+transaction, and every run is logged to an audit table.
 
 ## Architecture
 
@@ -55,7 +56,7 @@ root using the `SELLERSTREAM_ROOT` environment variable when deploying the DAG.
 
 ## Interview discussion points
 
-- Watermarks and immutable batch paths prevent accidental cross-batch reads.
+- Each run reads only its own `batch_date=YYYY-MM-DD` landing folder, so one batch never picks up another's files. (There is no stored watermark yet; that would be the next step for detecting missed dates.)
 - Natural-key upserts make retries safe.
 - Attribute hashes avoid unnecessary SCD versions.
 - Validation quarantines bad rows without silently discarding them.
