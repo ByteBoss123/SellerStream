@@ -1,12 +1,16 @@
 # SellerStream
 
-**The problem.** A marketplace sends its analytics team a new batch of seller, product, order and order-line
+## Problem Statement
+
+A marketplace sends its analytics team a new batch of seller, product, order and order-line
 files every day. Three things go wrong with a simple daily load. When a failed job is retried, the same orders
 get loaded twice and revenue is overstated. When a seller moves to a new segment, overwriting the seller row
 credits that seller's past revenue to the new segment, so segment reports change after the fact. And a bad row,
 such as a zero-quantity line, either breaks the load or disappears without anyone knowing.
 
-**What this builds.** An incremental pipeline that can be rerun safely for any batch date. It validates every
+## Solution
+
+An incremental pipeline that can be rerun safely for any batch date. It validates every
 order line and writes the bad ones to a quarantine file instead of dropping them. Seller changes are kept as SCD
 Type 2 history (each version has an effective-from and effective-to date), so an order can be matched to the
 segment in effect on its order date; the bundled `seller_kpi` view reports by seller only and does not do that
